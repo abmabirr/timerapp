@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101522">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>সময় — Timer & Focus</title>
   <style>
     :root {
@@ -15,12 +20,14 @@
       --muted: #9aa5b7;
       --accent: #8b7bff;
       --accent-2: #51d6b2;
+      --accent-soft: rgba(139,123,255,.14);
       --line: rgba(255,255,255,.09);
       --ring-track: rgba(255,255,255,.09);
       --control-bg: rgba(8,12,20,.28);
       --control-text: #c2cad7;
       --toggle-off: #343e51;
       --dot-bg: #333d50;
+      --card-shadow: 0 18px 55px rgba(0,0,0,.14);
       font-family: "Segoe UI", "Nirmala UI", "Noto Sans Bengali", "Hind Siliguri", Inter, ui-sans-serif, system-ui, sans-serif;
     }
 
@@ -37,6 +44,8 @@
       --control-text: #4a556a;
       --toggle-off: #cbd1dd;
       --dot-bg: #d3d8e2;
+      --accent-soft: rgba(103,88,212,.09);
+      --card-shadow: 0 18px 48px rgba(48,52,80,.08);
     }
 
     * { box-sizing: border-box; }
@@ -50,13 +59,22 @@
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
       background:
-        radial-gradient(ellipse at 50% -20%, rgba(139,123,255,.17), transparent 55%),
+        radial-gradient(ellipse at 12% 0%, rgba(139,123,255,.13), transparent 38%),
+        radial-gradient(ellipse at 92% 38%, rgba(81,214,178,.055), transparent 34%),
         var(--bg);
     }
-    body[data-theme="light"] { background: radial-gradient(ellipse at 50% -20%, rgba(139,123,255,.11), transparent 55%), var(--bg); }
+    body[data-theme="light"] {
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(139,123,255,.10), transparent 38%),
+        radial-gradient(ellipse at 92% 38%, rgba(81,180,160,.06), transparent 34%),
+        var(--bg);
+    }
 
     button, input { font: inherit; }
     button { color: inherit; }
+    button, a, input, select { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 3px solid rgba(139,123,255,.65); outline-offset: 3px; }
+    html { scroll-behavior: smooth; }
 
     .app-shell { width: min(100% - 32px, 1120px); margin: 0 auto; padding: 20px 0 42px; }
     .topbar {
@@ -72,8 +90,8 @@
       border: 1px solid var(--line);
       border-radius: 17px;
       background: var(--panel);
-      box-shadow: 0 10px 30px rgba(0,0,0,.12);
-      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(0,0,0,.14);
+      backdrop-filter: blur(18px);
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-link { flex: 0 0 auto; color: inherit; text-decoration: none; }
@@ -123,10 +141,46 @@
     .theme-toggle:hover { background: var(--panel-soft); }
     .theme-toggle:active { transform: scale(.96); }
     .language-toggle { width: auto; min-width: 42px; padding: 0 8px; font-size: 11px; font-weight: 750; }
+    .install-button {
+      min-height: 38px;
+      padding: 0 12px;
+      border: 1px solid rgba(139,123,255,.32);
+      border-radius: 11px;
+      color: var(--text);
+      background: var(--accent-soft);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background .2s, transform .15s;
+    }
+    .install-button:hover { background: rgba(139,123,255,.24); }
+    .install-button:active { transform: scale(.97); }
+    .install-button[hidden] { display: none; }
 
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; scroll-margin-top: 105px; }
-    .card { border: 1px solid var(--line); border-radius: 22px; background: var(--panel); box-shadow: 0 18px 55px rgba(0,0,0,.12); }
-    .timer-card { padding: 22px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(255,255,255,.025), transparent 55%), var(--panel);
+      box-shadow: var(--card-shadow);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .card:hover { border-color: rgba(139,123,255,.22); }
+    .timer-card { position: relative; overflow: hidden; padding: 22px; }
+    .timer-card::before {
+      position: absolute;
+      top: 95px;
+      left: 50%;
+      width: 360px;
+      height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, var(--accent-soft), transparent 70%);
+      content: "";
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+    .timer-card > * { position: relative; }
     .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: var(--control-bg); }
     .mode-tab {
       min-height: 42px;
@@ -139,7 +193,11 @@
       font-weight: 600;
       transition: background .2s, color .2s;
     }
-    .mode-tab[aria-selected="true"] { color: var(--text); background: var(--panel-soft); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+    .mode-tab[aria-selected="true"] {
+      color: var(--text);
+      background: linear-gradient(135deg, var(--accent-soft), var(--panel-soft));
+      box-shadow: 0 3px 12px rgba(0,0,0,.16), inset 0 0 0 1px rgba(139,123,255,.16);
+    }
     .mode-tab:hover { color: var(--text); }
 
     .task-row { display: flex; align-items: center; gap: 10px; margin: 22px auto 4px; max-width: 410px; }
@@ -158,7 +216,7 @@
     .task-input:focus, .time-input:focus { border-color: rgba(139,123,255,.8); box-shadow: 0 0 0 3px rgba(139,123,255,.13); }
     .task-input::placeholder { color: #758096; }
 
-    .timer-stage { display: flex; flex-direction: column; align-items: center; padding: 14px 0 7px; }
+    .timer-stage { display: flex; flex-direction: column; align-items: center; padding: 18px 0 10px; }
     .phase-label { min-height: 21px; color: var(--muted); font-size: 14px; font-weight: 650; letter-spacing: .02em; }
     .timer-ring { width: min(100%, 300px); margin: 8px 0 10px; overflow: visible; }
     .ring-track, .ring-progress { fill: none; stroke-width: 8; }
@@ -169,6 +227,7 @@
       transform: rotate(-90deg);
       transform-origin: 120px 120px;
       transition: stroke-dashoffset .35s linear, stroke .25s;
+      filter: drop-shadow(0 0 7px rgba(139,123,255,.32));
     }
     .ring-progress.break { stroke: var(--accent-2); }
     .ring-time { fill: var(--text); font-size: 44px; font-variant-numeric: tabular-nums; font-weight: 750; letter-spacing: -.04em; }
@@ -189,8 +248,14 @@
     }
     .control-btn:hover, .preset:hover { filter: brightness(1.13); }
     .control-btn:active, .preset:active { transform: translateY(1px); }
-    .control-btn.primary { border-color: transparent; color: #fff; background: var(--accent); }
-    .control-btn.primary.break-button { background: #249b7e; }
+    .control-btn.primary {
+      border-color: transparent;
+      color: #fff;
+      background: linear-gradient(135deg, #9a8cff, #7161ed);
+      box-shadow: 0 7px 18px rgba(139,123,255,.24);
+    }
+    .control-btn.primary:hover { filter: brightness(1.08); box-shadow: 0 9px 23px rgba(139,123,255,.32); }
+    .control-btn.primary.break-button { background: linear-gradient(135deg, #45c9a5, #249b7e); }
     .control-btn.secondary { min-width: 90px; color: var(--control-text); }
 
     .countdown-settings { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 15px; border-top: 1px solid var(--line); }
@@ -230,7 +295,7 @@
     .side-heading h2 { margin: 0; font-size: 15px; font-weight: 700; }
     .side-heading .eyebrow { color: var(--muted); font-size: 12px; }
     .pomodoro-settings { display: grid; gap: 11px; }
-    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--control-text); font-size: 12px; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--control-text); background: var(--control-bg); font-size: 12px; }
     .setting-value { display: flex; align-items: center; gap: 7px; color: var(--muted); }
     .setting-value input {
       width: 54px;
@@ -318,7 +383,8 @@
     .stat-value { display: block; overflow: hidden; font-size: clamp(15px, 1.6vw, 18px); font-variant-numeric: tabular-nums; font-weight: 750; letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; }
     .stat-label { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; line-height: 1.4; }
     .history-list { display: grid; gap: 8px; }
-    .history-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--control-bg); }
+    .history-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--control-bg); transition: border-color .2s, background .2s; }
+    .history-entry:hover { border-color: rgba(139,123,255,.28); background: var(--panel-soft); }
     .history-entry-main { min-width: 0; }
     .history-entry-title { overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
     .history-entry-detail { overflow: hidden; margin-top: 4px; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
@@ -388,6 +454,7 @@
         </div>
         <button class="theme-toggle language-toggle" id="languageToggle" type="button" aria-label="Switch to English" title="Switch language">EN</button>
         <button class="theme-toggle" id="themeToggle" type="button" aria-label="Light theme চালু করো" title="থিম বদলাও">☀</button>
+        <button class="install-button" id="installButton" type="button" data-i18n="installApp" hidden>📲 অ্যাপ ইনস্টল</button>
       </div>
     </header>
 
@@ -584,6 +651,7 @@
         todayTotal: $("#todayTotal"),
         languageToggle: $("#languageToggle"),
         themeToggle: $("#themeToggle"),
+        installButton: $("#installButton"),
         clearHistory: $("#clearHistory")
       };
 
@@ -591,7 +659,7 @@
         bn: {
           appName: "সময়", tagline: "সময়কে কাজে লাগাও", brandHome: "সময় - হোমে যাও",
           mainNavigation: "প্রধান নেভিগেশন", home: "হোম", about: "সম্পর্কে", settings: "সেটিংস",
-          currentTime: "বর্তমান সময়", loadingDate: "তারিখ লোড হচ্ছে",
+          currentTime: "বর্তমান সময়", loadingDate: "তারিখ লোড হচ্ছে", installApp: "📲 অ্যাপ ইনস্টল",
           lightTheme: "লাইট থিম চালু করো", darkTheme: "ডার্ক থিম চালু করো", toggleTheme: "থিম বদলাও",
           switchToEnglish: "ইংরেজিতে যাও", switchToBangla: "বাংলায় যাও",
           timer: "টাইমার", timerModes: "টাইমারের ধরন", countdown: "কাউন্টডাউন", stopwatch: "স্টপওয়াচ",
@@ -659,7 +727,7 @@
         en: {
           appName: "Shomoy", tagline: "Make time count", brandHome: "Shomoy - Go to Home",
           mainNavigation: "Main navigation", home: "Home", about: "About", settings: "Settings",
-          currentTime: "Current time", loadingDate: "Loading date",
+          currentTime: "Current time", loadingDate: "Loading date", installApp: "📲 Install app",
           lightTheme: "Switch to light theme", darkTheme: "Switch to dark theme", toggleTheme: "Toggle theme",
           switchToEnglish: "Switch to English", switchToBangla: "Switch to Bangla",
           timer: "Timer", timerModes: "Timer modes", countdown: "Countdown", stopwatch: "Stopwatch",
@@ -747,6 +815,7 @@
       const alarmModeStorageKey = "shomoy.alarmMode.v1";
       let language = "bn";
       let alarmSoundMode = "once";
+      let deferredInstallPrompt = null;
       let storageStatusKey = "";
       let notificationStatusKey = "notificationPermissionPrompt";
       let historyEntries = loadHistory();
@@ -1372,6 +1441,34 @@
       document.querySelectorAll(".mode-tab").forEach((button) => {
         button.addEventListener("click", () => changeMode(button.dataset.mode));
       });
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        elements.installButton.hidden = false;
+      });
+      elements.installButton.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+        const installPrompt = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        elements.installButton.hidden = true;
+        try {
+          await installPrompt.prompt();
+          await installPrompt.userChoice;
+        } catch (error) {
+          console.error("The app installation prompt failed.", error);
+        }
+      });
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        elements.installButton.hidden = true;
+      });
+      if ("serviceWorker" in navigator &&
+          (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./service-worker.js")
+            .catch((error) => console.error("The offline app could not be set up.", error));
+        }, { once: true });
+      }
       elements.start.addEventListener("click", start);
       elements.reset.addEventListener("click", reset);
       elements.task.addEventListener("input", render);
