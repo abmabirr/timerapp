@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {
   "name": "Shomoy - Timer & Focus",
   "short_name": "Shomoy",
@@ -35,3 +36,42 @@
     }
   ]
 }
+=======
+{
+  "name": "Shomoy - Timer & Focus",
+  "short_name": "Shomoy",
+  "description": "Countdown, stopwatch, and Pomodoro timer.",
+  "lang": "bn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#101522",
+  "background_color": "#101522",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
+>>>>>>> 162368ae966b8eb5b2f171d6dbf69bbdb3a903fb
